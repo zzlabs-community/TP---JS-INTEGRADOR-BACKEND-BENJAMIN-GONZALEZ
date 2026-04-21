@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>TP JS - Países</title>
+
+<style>
+  body {
+    font-family: Arial;
+    background: #f4f4f4;
+    padding: 20px;
+  }
+
+  .header {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    margin: 0;
+  }
+
+  .box {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 20px;
+  }
+
+  .lista {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 10px;
+    font-size: 14px;
+  }
+
+  button {
+    margin: 5px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+</style>
+
+</head>
+<body>
+
+<div class="header">
+  <h1>Trabajo práctico - JavaScript</h1>
+  <p><b>Alumno:</b> Benjamin Gonzalez</p>
+  <p><b>Materia:</b> Introducción a JavaScript</p>
+  <p><b>Institución:</b> UNTREF</p>
+</div>
+
+<div class="box">
+
+  <p><b>Total países:</b> <span id="totalPaises"></span></p>
+  <p><b>Población total:</b> <span id="poblacionTotal"></span></p>
+
+  <button onclick="mostrarLista()">Lista</button>
+  <button onclick="mostrarNumerada()">Numerada</button>
+
+  <button onclick="ordenAZ()">A-Z</button>
+  <button onclick="ordenZA()">Z-A</button>
+  <button onclick="ordenSub()">Subregión</button>
+  <button onclick="ordenPopAsc()">Población ↑</button>
+  <button onclick="ordenPopDesc()">Población ↓</button>
+
+  <button onclick="filtrarCaribe()">Caribe</button>
+  <button onclick="reset()">Reset</button>
+
+  <div id="lista" class="lista"></div>
+
+</div>
+
+<script>
+let paises = [];
+let america = [];
+let base = [];
+
+async function cargar() {
+
+  // Parte 1
+  const res = await fetch("https://restcountries.com/v3.1/all?fields=name,population");
+  const data = await res.json();
+
+  paises = data.map(p => ({
+    nombre: p.name.common,
+    poblacion: p.population
+  }));
+
+  document.getElementById("totalPaises").textContent = paises.length;
+
+  let total = paises.reduce((acc,p)=> acc + p.poblacion, 0);
+  document.getElementById("poblacionTotal").textContent = total.toLocaleString();
+
+
+  // Parte 2 base
+  const res2 = await fetch("https://restcountries.com/v3.1/region/americas?fields=name,region,subregion,population");
+  america = await res2.json();
+
+  base = [...america];
+
+  mostrarLista();
+}
+
+function render(lista) {
+  const cont = document.getElementById("lista");
+  cont.innerHTML = "";
+
+  lista.forEach((p,i)=>{
+    let nombre = p.nombre || p.name.common;
+    let poblacion = p.poblacion || p.population;
+
+    cont.innerHTML += (i+1) + " - " + nombre + " (" + poblacion.toLocaleString() + ")<br>";
+  });
+}
+
+
+// Parte 1 funciones
+function mostrarLista() {
+  render(paises);
+}
+
+function mostrarNumerada() {
+  render(paises);
+}
+
+
+// Parte 2
+function ordenAZ() {
+  america.sort((a,b)=> a.name.common.localeCompare(b.name.common));
+  render(america);
+}
+
+function ordenZA() {
+  america.sort((a,b)=> b.name.common.localeCompare(a.name.common));
+  render(america);
+}
+
+function ordenSub() {
+  america.sort((a,b)=> (a.subregion||"").localeCompare(b.subregion||""));
+  render(america);
+}
+
+function ordenPopAsc() {
+  america.sort((a,b)=> a.population - b.population);
+  render(america);
+}
+
+function ordenPopDesc() {
+  america.sort((a,b)=> b.population - a.population);
+  render(america);
+}
+
+
+// Parte 3
+function filtrarCaribe() {
+  let caribe = base.filter(p =>
+    p.subregion && p.subregion.toLowerCase().includes("caribbean")
+  );
+  render(caribe);
+}
+
+function reset() {
+  america = [...base];
+  render(america);
+}
+
+cargar();
+</script>
+
+</body>
+</html>
